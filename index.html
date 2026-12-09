@@ -134,9 +134,18 @@ svg.xs.a path+path{animation-delay:calc(var(--d,0ms) + 100ms)}
     <ul>
       <li>Un caganer a cada <b>color</b>, a cada <b>fila</b> i a cada <b>columna</b>.</li>
       <li>Els caganers <b>no es poden tocar</b>, ni en diagonal.</li>
-      <li>Toca una casella: posa una <b>✕</b>. Toca la ✕ un altre cop: l'esborra. <b>Doble toc</b>: hi amagues un <b>caganer</b>. Arrossega el dit per posar moltes ✕.</li>
+      <li>Toca una casella: posa una <b>✕</b>. Toca la ✕ un altre cop: l'esborra. <b>Doble toc</b>: hi amagues un <b>caganer</b>. Arrossega el dit per posar moltes ✕, o per esborrar-ne moltes si comences sobre una ✕.</li>
             <li>Tens 3 ❤️. Encadena encerts per fer ratxa i puntuar més!</li>
     </ul>
+  </details>
+  <details class="rules" id="hapTest"><summary>Prova de vibració (iPhone)</summary>
+    <p style="margin:8px 0 6px">Toca cada botó i digues'm quin et fa notar un toc.</p>
+    <div class="tools" style="max-width:none">
+      <button id="tA"><b>A</b>Mètode A</button>
+      <button id="tB"><b>B</b>Mètode B</button>
+      <label style="flex:1;padding:8px 2px 6px;border-radius:12px;background:rgba(255,255,255,.14);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(0,0,0,.3)"><input type="checkbox" switch id="tC"><span>C: toca l'interruptor</span></label>
+    </div>
+    <p id="tmsg" style="margin:8px 0 0;font-size:12.5px;opacity:.85"></p>
   </details>
 </div>
 <canvas id="fx"></canvas>
@@ -243,9 +252,13 @@ function tone(f,d,type,v,to,delay){
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.15,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03)}catch(e){}
 }
-var hl=document.createElement("label");hl.setAttribute("aria-hidden","true");hl.style.cssText="position:fixed;left:-60px;top:0;width:2px;height:2px;opacity:0;overflow:hidden";
-var hi=document.createElement("input");hi.type="checkbox";hi.setAttribute("switch","");hl.appendChild(hi);document.body.appendChild(hl);
-function iosTap(){try{hl.click()}catch(e){}}
+var hm="B";try{hm=localStorage.getItem("cgd-hm")||"B"}catch(e){}
+var hlA=document.createElement("label");hlA.setAttribute("aria-hidden","true");hlA.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;overflow:hidden;pointer-events:none";
+var hiA=document.createElement("input");hiA.type="checkbox";hiA.setAttribute("switch","");hlA.appendChild(hiA);document.body.appendChild(hlA);
+var hiB=document.createElement("input");hiB.type="checkbox";hiB.id="cgd-hap";hiB.setAttribute("switch","");hiB.style.cssText="position:fixed;left:0;bottom:0;opacity:.01;pointer-events:none";
+var hlB=document.createElement("label");hlB.htmlFor="cgd-hap";hlB.setAttribute("aria-hidden","true");hlB.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
+document.body.appendChild(hlB);document.body.appendChild(hiB);
+function iosTap(){try{(hm==="A"?hlA:hlB).click()}catch(e){}}
 function vib(p){
   if(!hapticOn)return;var ok=false;
   try{if(navigator.vibrate)ok=navigator.vibrate(p)}catch(e){}
@@ -471,13 +484,22 @@ board.addEventListener("pointerdown",function(e){
   var c=cellFrom(e.target);if(!c||over)return;
   audio();startCell=c;lastCell=c;dragging=false;snapped=false;
 });
+var dragMode="none";
+function dragApply(i){
+  if(dragMode==="add"&&marks[i]===0)placeX(i);
+  else if(dragMode==="erase"&&marks[i]===1){setCell(i,0);tone(380,.05,"triangle",.12,250);vib(8)}
+}
 board.addEventListener("pointermove",function(e){
   if(!startCell||over)return;
   var c=cellFrom(document.elementFromPoint(e.clientX,e.clientY));
   if(!c||c===lastCell)return;
-  if(!dragging){dragging=true;if(!snapped){snap();snapped=true}
-    var s=+startCell.dataset.i;if(marks[s]===0)placeX(s)}
-  var i=+c.dataset.i;if(marks[i]===0)placeX(i);
+  if(!dragging){
+    dragging=true;if(!snapped){snap();snapped=true}
+    var s0=+startCell.dataset.i;
+    dragMode=marks[s0]===1?"erase":(marks[s0]===0?"add":"none");
+    dragApply(s0);
+  }
+  dragApply(+c.dataset.i);
   lastCell=c;
 });
 var lastTapI=-1,lastTapT=0;
@@ -502,10 +524,18 @@ $("hint").onclick=function(){
   for(var r=0;r<n;r++){var i=r*n+P.sol[r];if(marks[i]!==2){hints++;snap();placeCat(i,true);say("Pista! Aquí hi anava un caganer.");return}}
 };
 $("snd").onclick=function(){soundOn=!soundOn;savePrefs();syncBtns();audio();tone(700,.12,"triangle",.15)};
-$("hap").onclick=function(){hapticOn=!hapticOn;savePrefs();syncBtns();vib(30)};
+$("hap").onclick=function(){var was=hapticOn;hapticOn=true;vib(40);hapticOn=!was;savePrefs();syncBtns()};
 $("prev").onclick=function(){load(level-1)};
 $("next").onclick=function(){load(level+1)};
 load(level);
+(function(){
+  var m=$("tmsg");
+  var inF=false;try{inF=window.self!==window.top}catch(e){inF=true}
+  m.textContent="navigator.vibrate: "+(navigator.vibrate?"existeix":"no existeix")+" · dins d'un visor: "+(inF?"sí":"no")+" · mètode actual: "+hm;
+  function t(x){hm=x;try{localStorage.setItem("cgd-hm",x)}catch(e){}iosTap();m.textContent="Has provat el mètode "+x+" (queda actiu al joc). Has notat un toc?"}
+  $("tA").onclick=function(){t("A")};
+  $("tB").onclick=function(){t("B")};
+})();
 })();
 </script>
 </body>
