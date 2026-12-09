@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Caganerdoku</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="Caganerdoku és un trencaclosques de lògica estil Meowdoku / Queens / Star Battle amb temàtica de pessebre. Cal amagar un caganer a cada racó acolorit, sense repetir fila ni columna i sense que es toquin. Té sons, vibració, partícules, ratxes, mascota que reacciona, cors, pistes i 40 nivells. Pensat per al mòbil.">
 <style>
 :root{--ink:#3a2a1c;--gold:#ffd54a;--red:#e53935}
@@ -124,7 +126,6 @@ svg.xs.a path+path{animation-delay:calc(var(--d,0ms) + 100ms)}
   <div class="tools">
     <button id="undo"><b>↶</b>Desfer</button>
     <button id="hint"><b>💡</b>Pista</button>
-    <button id="auto"><b>✕</b>Auto</button>
     <button id="snd"><b>🔊</b>So</button>
     <button id="hap"><b>📳</b>Vibra</button>
     <button id="reset"><b>⟲</b>Reinicia</button>
@@ -134,8 +135,7 @@ svg.xs.a path+path{animation-delay:calc(var(--d,0ms) + 100ms)}
       <li>Un caganer a cada <b>color</b>, a cada <b>fila</b> i a cada <b>columna</b>.</li>
       <li>Els caganers <b>no es poden tocar</b>, ni en diagonal.</li>
       <li>Toca una casella: posa una <b>✕</b>. Toca la ✕ un altre cop: l'esborra. <b>Doble toc</b>: hi amagues un <b>caganer</b>. Arrossega el dit per posar moltes ✕.</li>
-      <li>Amb <b>Auto</b>, en trobar un caganer s'omplen soles les ✕ impossibles.</li>
-      <li>Tens 3 ❤️. Encadena encerts per fer ratxa i puntuar més!</li>
+            <li>Tens 3 ❤️. Encadena encerts per fer ratxa i puntuar més!</li>
     </ul>
   </details>
 </div>
@@ -232,8 +232,8 @@ function genPuzzle(level){
 }
 
 /* ---------- preferències, so, vibració ---------- */
-var soundOn=true,hapticOn=true,autoOn=true,AC=null;
-try{var pr=JSON.parse(localStorage.getItem("cgd-prefs")||"{}");if(pr.s===false)soundOn=false;if(pr.h===false)hapticOn=false;if(pr.a===false)autoOn=false}catch(e){}
+var soundOn=true,hapticOn=true,autoOn=true,AC=null; /* ✕ automàtiques sempre actives */
+try{var pr=JSON.parse(localStorage.getItem("cgd-prefs")||"{}");if(pr.s===false)soundOn=false;if(pr.h===false)hapticOn=false}catch(e){}
 function savePrefs(){try{localStorage.setItem("cgd-prefs",JSON.stringify({s:soundOn,h:hapticOn,a:autoOn}))}catch(e){}}
 function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended"){try{AC.resume()}catch(e){}}return AC}
 function tone(f,d,type,v,to,delay){
@@ -359,7 +359,7 @@ function load(l){
   syncBtns();
 }
 function syncBtns(){
-  $("snd").classList.toggle("off",!soundOn);$("hap").classList.toggle("off",!hapticOn);$("auto").classList.toggle("off",!autoOn);
+  $("snd").classList.toggle("off",!soundOn);$("hap").classList.toggle("off",!hapticOn);
   $("snd").firstChild.textContent=soundOn?"🔊":"🔇";
 }
 function conflicts(){
@@ -399,7 +399,7 @@ function placeCat(i,isHint){
   started=true;
   if(wrong){mistake(i);return}
   setCell(i,2,{});
-  if(autoOn){try{autoMark(i)}catch(e){}}
+  
   var c=center(i);
   jolt();
   /* feedback */
@@ -501,7 +501,6 @@ $("hint").onclick=function(){
   if(over)return;audio();var n=P.n;
   for(var r=0;r<n;r++){var i=r*n+P.sol[r];if(marks[i]!==2){hints++;snap();placeCat(i,true);say("Pista! Aquí hi anava un caganer.");return}}
 };
-$("auto").onclick=function(){autoOn=!autoOn;savePrefs();syncBtns();tone(autoOn?700:400,.1,"triangle",.12)};
 $("snd").onclick=function(){soundOn=!soundOn;savePrefs();syncBtns();audio();tone(700,.12,"triangle",.15)};
 $("hap").onclick=function(){hapticOn=!hapticOn;savePrefs();syncBtns();vib(30)};
 $("prev").onclick=function(){load(level-1)};
